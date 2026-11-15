@@ -32,6 +32,11 @@ const PAGES = {
     description: 'Verified solar sellers, installation companies and installers on TerraVoltix, sortable by state and area in Lagos and Abuja.',
     body: '<h1>TerraVoltix Partners</h1><p>Verified solar sellers, installation companies and installers on TerraVoltix, sortable by state and area in Lagos and Abuja.</p>',
   },
+  '/guide': {
+    title: 'How to use TerraVoltix: assess, shop and find professionals | User guide',
+    description: 'A step-by-step guide to the TerraVoltix energy assessment, the product marketplace, the professional directory and the energy insights.',
+    body: '<h1>TerraVoltix user guide</h1><p>A step-by-step guide to the TerraVoltix energy assessment, the product marketplace, the professional directory and the energy insights.</p>',
+  },
   '/blog': {
     title: 'Solar guides and news for homes and businesses in Nigeria | TerraVoltix Blog',
     description: 'Practical articles on solar power, inverters, batteries, costs and saving on fuel and electricity in Nigeria.',
@@ -83,7 +88,7 @@ for (const [route, page] of Object.entries(PAGES)) {
   fs.writeFileSync(out, render(route, page));
 }
 
-const urls = [{ loc: '/', priority: '1.0' }, { loc: '/shop', priority: '0.9' }, { loc: '/assess', priority: '0.8' }, { loc: '/assess/solar', priority: '0.8' }, { loc: '/partners', priority: '0.7' }, { loc: '/blog', priority: '0.8' }];
+const urls = [{ loc: '/', priority: '1.0' }, { loc: '/shop', priority: '0.9' }, { loc: '/assess', priority: '0.8' }, { loc: '/assess/solar', priority: '0.8' }, { loc: '/partners', priority: '0.7' }, { loc: '/guide', priority: '0.6' }, { loc: '/blog', priority: '0.8' }];
 
 // Blog articles: each gets its own page with its heading, summary and text for search engines (needs SEO_API_URL).
 let articleCount = 0;

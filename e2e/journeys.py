@@ -10,6 +10,13 @@ BASE = 'http://localhost:4173'
 STAMP = int(time.time())
 PW = 'Passw0rd!long'
 problems = []
+DBN = os.environ.get('DB_NAME', 'solalium')
+
+def solid_png(path, rgb, w=96, h=72):
+    import zlib, struct
+    raw = b''.join(b'\x00' + bytes(rgb) * w for _ in range(h))
+    def chunk(k, d): return struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d) & 0xffffffff)
+    open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
 
 def code_for(email):
     for _ in range(40):
@@ -219,7 +226,7 @@ def run(p, label, ctx_args):
     assert page.get_by_role('button', name='Add product').count() == 0, 'an unverified vendor must not be able to add products'
     assert page.locator('text=/verif/i').count() > 0, 'an unverified vendor should be told to get verified'
     step('an unverified vendor is stopped at the verification page')
-    os.system(f"""mysql solalium -e "UPDATE vendor_profiles vp JOIN users u ON u.id = vp.user_id SET vp.verification_status = 'verified', vp.verified_at = UTC_TIMESTAMP() WHERE u.email = '{vend}'" """)
+    os.system(f"""mysql {DBN} -e "UPDATE vendor_profiles vp JOIN users u ON u.id = vp.user_id SET vp.verification_status = 'verified', vp.verified_at = UTC_TIMESTAMP() WHERE u.email = '{vend}'" """)
     page.goto(BASE + '/app/products'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(800)
     shot('vendor-products'); overflow('vendor-products')
     page.get_by_role('button', name='Add product').first.click(); page.wait_for_timeout(400)
@@ -253,6 +260,48 @@ def run(p, label, ctx_args):
     shot('vendor-form-description'); overflow('vendor-form-description')
     page.get_by_role('button', name='Add product').last.click(); page.wait_for_timeout(1200)
     assert page.locator('text=Journey described cable').count() > 0
+
+    # ---- several pictures: thumbnails in the vendor list, a gallery on the product page
+    pics = []
+    for n, rgb in enumerate([(200, 60, 60), (60, 160, 80), (60, 90, 200)]):
+        f = f'{SHOTS}/pic{n}-{label}.png'; solid_png(f, rgb); pics.append(f)
+    page.goto(BASE + '/app/products'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(600)
+    assert page.locator('.row-thumb-bad').count() > 0, 'a product with no picture must be flagged in the vendor list'
+    page.get_by_role('button', name='Add product').first.click(); page.wait_for_timeout(400)
+    page.get_by_label('Type').select_option('cable')
+    page.get_by_label('Product name').fill('Journey gallery cable')
+    page.get_by_label(re.compile('Your price')).fill('30000')
+    page.locator('.img-tiles input[type=file]').set_input_files(pics)
+    page.wait_for_selector('.img-tile img', timeout=15000)
+    page.wait_for_function("document.querySelectorAll('.img-tile img').length === 3", timeout=15000)
+    assert page.locator('.img-main').count() == 1 and page.locator('.img-tag').count() == 1, 'exactly one main picture'
+    page.get_by_role('button', name='Make main').first.click()
+    shot('vendor-form-pictures'); overflow('vendor-form-pictures')
+    page.get_by_role('button', name='Add product').last.click(); page.wait_for_timeout(1500)
+    row = page.locator('.row-item', has_text='Journey gallery cable')
+    assert row.locator('.row-thumb img').count() == 1 and 'row-thumb-bad' not in (row.locator('.row-thumb').get_attribute('class') or ''), 'the row shows its picture'
+    assert '+2' in row.locator('.row-thumb-count').inner_text(), 'the row says there are 2 more pictures'
+    shot('vendor-products-thumbs'); overflow('vendor-products-thumbs')
+    found = page.request.get(BASE + '/api/shop/products?state=lagos&q=Journey%20gallery').json()
+    gid = found['products'][0]['id']
+    assert len(found['products'][0]['gallery']) in (0, 2)
+    page.goto(BASE + f'/shop/product/{gid}'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(600)
+    assert page.locator('.gallery-thumbs button').count() == 3, 'the product page shows all three pictures'
+    page.get_by_role('button', name='Next picture').click()
+    assert '2 / 3' in page.locator('.gallery-count').inner_text()
+    page.locator('.gallery-thumbs button').nth(2).click()
+    assert '3 / 3' in page.locator('.gallery-count').inner_text()
+    page.get_by_role('button', name='View larger').click(); page.wait_for_timeout(300)
+    assert page.get_by_role('dialog').count() == 1
+    shot('item-gallery-zoom')
+    page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    assert page.get_by_role('dialog').count() == 0
+    shot('item-gallery'); overflow('item-gallery')
+    page.goto(BASE + '/guide'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(300)
+    assert page.get_by_role('heading', name='TerraVoltix user guide').count() == 1
+    assert page.get_by_role('heading', name=re.compile('Understanding your energy needs')).count() == 1
+    shot('guide'); overflow('guide')
+    step('vendor list shows pictures and flags a missing one; several pictures uploaded and reordered; the product page gallery and the guide page work')
     page.goto(BASE + '/app/deals'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(600)
     page.get_by_role('button', name=re.compile('Build (a|your first) deal')).first.click(); page.wait_for_timeout(500)
     page.get_by_label('Deal name').fill('Journey wiring bundle')
@@ -278,7 +327,7 @@ def run(p, label, ctx_args):
 
     # ---- admin
     admin = f'jr-admin-{label}-{STAMP}@example.test'
-    os.system(f"""mysql solalium -e "INSERT INTO users (email, password_hash, role, full_name, email_verified_at) SELECT '{admin}', password_hash, 'admin', 'Journey Admin', UTC_TIMESTAMP() FROM users WHERE email='{vend}' LIMIT 1" """)
+    os.system(f"""mysql {DBN} -e "INSERT INTO users (email, password_hash, role, full_name, email_verified_at) SELECT '{admin}', password_hash, 'admin', 'Journey Admin', UTC_TIMESTAMP() FROM users WHERE email='{vend}' LIMIT 1" """)
     ctx.clear_cookies()
     page.goto(BASE + '/login'); page.wait_for_load_state('networkidle')
     page.get_by_label('Email').fill(admin); page.locator('input[type=password]').first.fill(PW)
@@ -324,14 +373,14 @@ def run(p, label, ctx_args):
     step('business requested a site assessment and sees the timeline')
 
     admin2 = f'jr-admin2-{label}-{STAMP}@example.test'
-    os.system(f"""mysql solalium -e "INSERT INTO users (email, password_hash, role, full_name, email_verified_at) SELECT '{admin2}', password_hash, 'admin', 'Journey Admin Two', UTC_TIMESTAMP() FROM users WHERE email='{vend}' LIMIT 1" """)
+    os.system(f"""mysql {DBN} -e "INSERT INTO users (email, password_hash, role, full_name, email_verified_at) SELECT '{admin2}', password_hash, 'admin', 'Journey Admin Two', UTC_TIMESTAMP() FROM users WHERE email='{vend}' LIMIT 1" """)
     login_as(admin2)
     page.goto(BASE + '/app/field-agents'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(500)
     page.get_by_label('Full name').fill('Journey Agent'); page.get_by_label('Email').fill(agent_email)
     shot('admin-agents'); overflow('admin-agents')
     page.get_by_role('button', name='Add field agent').click()
     page.get_by_text('was added').wait_for(timeout=8000)
-    os.system(f"""mysql solalium -e "UPDATE users a JOIN users v ON v.email='{vend}' SET a.password_hash = v.password_hash WHERE a.email='{agent_email}'" """)
+    os.system(f"""mysql {DBN} -e "UPDATE users a JOIN users v ON v.email='{vend}' SET a.password_hash = v.password_hash WHERE a.email='{agent_email}'" """)
     page.goto(BASE + '/app/audits'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(600)
     page.locator('.order-row', has_text=audit_ref).click(); page.wait_for_timeout(600)
     page.get_by_label('Field agent').select_option(label='Journey Agent (0 open)')
@@ -467,7 +516,7 @@ def run(p, label, ctx_args):
     step('installer finished the 6-step registration and is waiting for review')
 
     admin3 = f'jr-admin3-{label}-{STAMP}@example.test'
-    os.system(f"""mysql solalium -e "INSERT INTO users (email, password_hash, role, full_name, email_verified_at) SELECT '{admin3}', password_hash, 'admin', 'Journey Admin Three', UTC_TIMESTAMP() FROM users WHERE email='{vend}' LIMIT 1" """)
+    os.system(f"""mysql {DBN} -e "INSERT INTO users (email, password_hash, role, full_name, email_verified_at) SELECT '{admin3}', password_hash, 'admin', 'Journey Admin Three', UTC_TIMESTAMP() FROM users WHERE email='{vend}' LIMIT 1" """)
     login_as(admin3)
     page.goto(BASE + '/app/installers'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(800)
     page.get_by_role('button', name='Review registration').first.click(); page.wait_for_timeout(800)
@@ -489,7 +538,7 @@ def run(p, label, ctx_args):
 
     # ---- repairs: customer reports a fault and pays the call-out fee; admin approves the recommended technician; technician visits and reports
     # Earlier steps (and the API e2e run before them) left other approved technicians behind; stand them down so this journey's installer is the one recommended.
-    os.system(f"""mysql solalium -e "UPDATE installer_profiles ip JOIN users u ON u.id = ip.user_id SET ip.verification_status = 'pending' WHERE u.email NOT LIKE 'jr-inst-{label}-%'" """)
+    os.system(f"""mysql {DBN} -e "UPDATE installer_profiles ip JOIN users u ON u.id = ip.user_id SET ip.verification_status = 'pending' WHERE u.email NOT LIKE 'jr-inst-{label}-%'" """)
     login_as(biz)
     page.goto(BASE + '/app/repairs'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(500)
     shot('rep-list-empty'); overflow('rep-list-empty')
@@ -642,7 +691,7 @@ def run(p, label, ctx_args):
     step('admin saw the finished repair with the payout owed and marked it sent')
 
     # ---- installations (phase 5): same menu and steps as repairs: ranked matching, admin approval, before/after pictures, completion report, review
-    os.system(f"""mysql solalium -e "UPDATE installer_profiles ip JOIN users u ON u.id = ip.user_id SET ip.verification_status = 'pending' WHERE u.email NOT LIKE 'jr-inst-{label}-%'" """)
+    os.system(f"""mysql {DBN} -e "UPDATE installer_profiles ip JOIN users u ON u.id = ip.user_id SET ip.verification_status = 'pending' WHERE u.email NOT LIKE 'jr-inst-{label}-%'" """)
     login_as(biz)
     page.goto(BASE + '/app/installations'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(600)
     shot('ins-list'); overflow('ins-list')

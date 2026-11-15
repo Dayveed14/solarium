@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useShop } from '../auth/ShopContext.jsx';
 import DeliveryNote from '../components/DeliveryNote.jsx';
+import Gallery from '../components/Gallery.jsx';
 import Qty from '../components/Qty.jsx';
 import Seo from '../components/Seo.jsx';
 import { SITE_NAME, absolute } from '../lib/seo.js';
@@ -42,6 +43,8 @@ export default function ItemPage({ kind }) {
   const sellable = kind === 'product' ? item.inStock : item.buyPrice != null;
   const sameState = data.delivery?.available;
 
+  // The main picture first, then the extra ones the vendor added.
+  const pictures = [...(item.imageUrl ? [{ url: item.imageUrl }] : []), ...(item.gallery ?? [])];
   const path = `/shop/${kind}/${id}`;
   const apiBase = import.meta.env.VITE_API_URL ?? '';
   const summary = [kind === 'product' ? CATEGORY_LABEL[item.category] : item.isSystem === false ? 'Bundle' : 'Solar combo', kind === 'product' ? [item.brand, sizeText(item)].filter(Boolean).join(' ') : '', item.description].filter(Boolean).join('. ');
@@ -50,7 +53,7 @@ export default function ItemPage({ kind }) {
     '@type': 'Product',
     name,
     description: summary.slice(0, 300),
-    ...(item.imageUrl ? { image: absolute(`${apiBase}${item.imageUrl}`) } : {}),
+    ...(pictures.length ? { image: pictures.map((x) => absolute(`${apiBase}${x.url}`)) } : {}),
     ...(item.brand ? { brand: { '@type': 'Brand', name: item.brand } } : {}),
     ...(price != null ? { offers: { '@type': 'Offer', priceCurrency: 'NGN', price: Number(price), availability: sellable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: absolute(path) } } : {}),
   };
@@ -60,9 +63,7 @@ export default function ItemPage({ kind }) {
       <Seo title={`${name} | ${SITE_NAME}`} description={`${summary.slice(0, 150)}${price != null ? ` From ₦${Number(price).toLocaleString('en-NG')}.` : ''} Delivered in Lagos and Abuja.`} path={path} image={item.imageUrl ? `${apiBase}${item.imageUrl}` : undefined} type="product" jsonLd={jsonLd} />
       <p><Link to={paths.shop}>← Back to the shop</Link></p>
       <div className="item-grid">
-        <div className="item-pic">
-          {item.imageUrl ? <img src={`${import.meta.env.VITE_API_URL ?? ''}${item.imageUrl}`} alt={name} /> : <span aria-hidden="true">☀</span>}
-        </div>
+        <Gallery images={pictures} name={name} />
 
         <div className="item-info">
           <p className="eyebrow">{kind === 'product' ? CATEGORY_LABEL[item.category] : 'Combo'}</p>

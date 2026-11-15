@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { PLAN_LABEL, naira, sizeText } from '../../lib/format.js';
+import Thumb from '../../components/Thumb.jsx';
 import DealForm from './DealForm.jsx';
 
 const STATUS_LABEL = { draft: 'Draft', active: 'Live', paused: 'Paused' };
@@ -62,9 +63,12 @@ export default function VendorDeals() {
           const broken = d.items.some((i) => i.productStatus === 'archived');
           return (
             <li key={d.id} className="deal-card">
-              <div className="deal-top">
-                <h3>{d.title}</h3>
-                <span className={`badge badge-${broken ? 'warn' : d.status}`}>{broken ? 'Needs attention' : STATUS_LABEL[d.status]}</span>
+              <div className="deal-head">
+                <Thumb url={d.imageUrl} alt={d.title} extra={d.gallery?.length ?? 0} />
+                <div className="deal-top">
+                  <h3>{d.title}</h3>
+                  <span className={`badge badge-${broken ? 'warn' : d.status}`}>{broken ? 'Needs attention' : STATUS_LABEL[d.status]}</span>
+                </div>
               </div>
               {d.specs.panelKwp > 0 && <p className="deal-specs-line">{d.specs.panelKwp} kWp solar · {d.specs.inverterKva} kVA inverter · {d.specs.batteryKwh} kWh battery</p>}
               <ul className="deal-items">

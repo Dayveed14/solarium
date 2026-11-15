@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { CATEGORY_LABEL, naira, sizeText } from '../../lib/format.js';
 import { CATEGORY_GROUPS, CATEGORY_SPECS, PRODUCT_CATEGORIES } from '../../lib/productCategories.js';
+import Thumb from '../../components/Thumb.jsx';
 import ProductForm from '../vendor/ProductForm.jsx';
 
 // The admin can fix or hide any vendor's product: price, picture, details, stock, visibility.
@@ -63,7 +64,8 @@ export default function AdminProducts() {
       {products && products.length > 0 && (
         <ul className="row-list">
           {products.map((p) => (
-            <li key={p.id} className="row-item">
+            <li key={p.id} className="row-item has-thumb">
+              <Thumb url={p.imageUrl} alt={p.name} extra={p.gallery?.length ?? 0} />
               <div className="row-main">
                 <strong>{p.name}</strong>
                 <small>{[CATEGORY_LABEL[p.category], p.brand, sizeText(p)].filter(Boolean).join(' · ')}</small>

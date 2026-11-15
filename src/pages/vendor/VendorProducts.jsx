@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { CATEGORY_PLURAL, naira, sizeText } from '../../lib/format.js';
 import { PRODUCT_CATEGORIES } from '../../lib/productCategories.js';
+import Thumb from '../../components/Thumb.jsx';
 import ProductForm from './ProductForm.jsx';
 
 export default function VendorProducts() {
@@ -55,7 +56,8 @@ export default function VendorProducts() {
             <h3>{CATEGORY_PLURAL[cat]}</h3>
             <ul className="row-list">
               {rows.map((p) => (
-                <li key={p.id} className="row-item">
+                <li key={p.id} className="row-item has-thumb">
+                  <Thumb url={p.imageUrl} alt={p.name} extra={p.gallery?.length ?? 0} />
                   <div className="row-main">
                     <button type="button" className="link-btn row-title" onClick={() => setEditing(p)}><strong>{p.name}</strong></button>
                     <small>{[p.brand, sizeText(p), p.warrantyYears ? `${p.warrantyYears}-yr warranty` : null].filter(Boolean).join(' · ')}</small>

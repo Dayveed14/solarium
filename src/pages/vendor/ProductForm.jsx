@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ApiError, api } from '../../api.js';
 import Dialog from '../../components/Dialog.jsx';
-import ImageField from '../../components/ImageField.jsx';
+import ImagesField from '../../components/ImagesField.jsx';
 import { CATEGORY_GROUPS, CATEGORY_SPECS, PRODUCT_CATEGORIES } from '../../lib/productCategories.js';
 import { fieldErrorsOf, groupDigits, parseNumber } from '../../lib/forms.js';
 
@@ -31,7 +31,7 @@ const EXAMPLES = {
   accessory: { name: 'Panel cleaning kit' },
 };
 
-const blank = { category: 'panel', name: '', brand: '', rating: '', systemVoltage: '12', batteryType: 'lithium', price: '', warrantyYears: '', description: '', inStock: true, includesController: true, listed: true, imageId: null };
+const blank = { category: 'panel', name: '', brand: '', rating: '', systemVoltage: '12', batteryType: 'lithium', price: '', warrantyYears: '', description: '', inStock: true, includesController: true, listed: true, images: [] };
 
 const fromProduct = (p) => ({
   category: p.category,
@@ -46,7 +46,7 @@ const fromProduct = (p) => ({
   inStock: p.inStock,
   includesController: p.includesController !== false,
   listed: p.status === 'active',
-  imageId: p.imageId ?? null,
+  images: [...(p.imageId != null ? [{ id: p.imageId, url: p.imageUrl }] : []), ...(p.gallery ?? [])],
 });
 
 // Used by vendors (their own catalogue) and by the admin (`admin`: fixing any vendor's product).
@@ -86,7 +86,8 @@ export default function ProductForm({ product, onClose, onSaved, admin = false }
       inStock: f.inStock,
       includesController: f.category === 'inverter' ? f.includesController : true,
       status: f.listed ? 'active' : 'hidden',
-      imageId: f.imageId,
+      imageId: f.images[0]?.id ?? null,
+      galleryIds: f.images.slice(1).map((x) => x.id),
     };
     if ((sized && rating !== null && Number.isNaN(rating)) || Number.isNaN(body.price)) {
       setErrors({ ...(sized && rating !== null && Number.isNaN(rating) ? { rating: 'Enter a number.' } : {}), ...(Number.isNaN(body.price) ? { price: 'Enter an amount in naira.' } : {}) });
@@ -216,7 +217,7 @@ export default function ProductForm({ product, onClose, onSaved, admin = false }
           {err('description')}
         </label>
 
-        <ImageField label="Product picture" imageId={f.imageId} imageUrl={product?.imageUrl} upload={admin ? api.adminUploadImage : undefined} onChange={(id) => setF((x) => ({ ...x, imageId: id }))} />
+        <ImagesField label="Product pictures" images={f.images} upload={admin ? api.adminUploadImage : undefined} onChange={(images) => setF((x) => ({ ...x, images }))} />
 
         <div className="check-row">
           <label><input type="checkbox" checked={f.inStock} onChange={set('inStock')} /> In stock</label>

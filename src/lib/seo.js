@@ -22,6 +22,10 @@ export const PUBLIC_PAGES = {
     title: 'Solar installers, vendors and companies in Nigeria | TerraVoltix Partners',
     description: 'Verified solar sellers, installation companies and installers on TerraVoltix, sortable by state and area in Lagos and Abuja.',
   },
+  '/guide': {
+    title: 'How to use TerraVoltix: assess, shop and find professionals | User guide',
+    description: 'A step-by-step guide to the TerraVoltix energy assessment, the product marketplace, the professional directory and the energy insights.',
+  },
   '/blog': {
     title: 'Solar guides and news for homes and businesses in Nigeria | TerraVoltix Blog',
     description: 'Practical articles on solar power, inverters, batteries, costs and saving on fuel and electricity in Nigeria.',

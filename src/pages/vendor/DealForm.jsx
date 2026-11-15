@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, api } from '../../api.js';
 import Dialog from '../../components/Dialog.jsx';
-import ImageField from '../../components/ImageField.jsx';
+import ImagesField from '../../components/ImagesField.jsx';
 import { CATEGORY_LABEL, naira, sizeText } from '../../lib/format.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { fieldErrorsOf, groupDigits, parseNumber } from '../../lib/forms.js';
@@ -28,7 +28,7 @@ function initial(deal) {
     leaseOn: Boolean(deal?.leaseTerms),
     leaseDepositPct: String(deal?.leaseTerms ? Math.round(deal.leaseTerms.depositPct * 100) : 30),
     leaseTenors: deal?.leaseTerms?.tenors ?? [3, 6, 12],
-    imageId: deal?.imageId ?? null,
+    images: [...(deal?.imageId != null ? [{ id: deal.imageId, url: deal.imageUrl }] : []), ...(deal?.gallery ?? [])],
     rentOn: deal ? deal.rentMonthly != null : false,
     rentMonthly: money(deal?.rentMonthly),
     eaasOn: Boolean(deal?.eaasTerms),
@@ -153,7 +153,8 @@ export default function DealForm({ deal, onClose, onSaved }) {
       warrantyYears: num('warrantyYears') ?? null,
       buyPrice: f.buyOn ? num('buyPrice') ?? null : null,
       lease: f.leaseOn ? { depositPct: Number.parseFloat(f.leaseDepositPct) || 0, tenors: f.leaseTenors } : null,
-      imageId: f.imageId,
+      imageId: f.images[0]?.id ?? null,
+      galleryIds: f.images.slice(1).map((x) => x.id),
       rentMonthly: f.rentOn ? num('rentMonthly') ?? null : null,
       eaas: f.eaasOn ? eaasBody() : null,
       status: f.publish ? 'active' : editing && deal.status === 'paused' ? 'paused' : 'draft',
@@ -379,7 +380,7 @@ export default function DealForm({ deal, onClose, onSaved }) {
             {err('description')}
           </label>
 
-          <ImageField label="Deal picture" imageId={f.imageId} imageUrl={deal?.imageUrl} onChange={(id) => setF((x) => ({ ...x, imageId: id }))} />
+          <ImagesField label="Deal pictures" images={f.images} onChange={(images) => setF((x) => ({ ...x, images }))} />
 
           <div className="check-row">
             <label><input type="checkbox" checked={f.publish} onChange={set('publish')} /> Publish now (customers can see this deal)</label>

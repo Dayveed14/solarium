@@ -5,6 +5,7 @@ import AppLayout from './components/AppLayout.jsx';
 import AddAccount from './pages/AddAccount.jsx';
 import Profile from './pages/Profile.jsx';
 import Security from './pages/Security.jsx';
+import Guide from './pages/Guide.jsx';
 import Partners from './pages/Partners.jsx';
 import VendorSubscription from './pages/vendor/VendorSubscription.jsx';
 import AdminSubscriptions from './pages/admin/AdminSubscriptions.jsx';
@@ -90,6 +91,7 @@ export default function App() {
         <RouteSeo />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/guide" element={<Guide />} />
           <Route path="/partners" element={<Partners />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:slug" element={<BlogPost />} />
