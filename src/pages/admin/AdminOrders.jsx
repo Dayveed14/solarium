@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { naira } from '../../lib/format.js';
 
-const at = (iso) => (iso ? new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '—');
+const at = (iso) => (iso ? new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : ' ');
 const STAT = [['orders', 'Paid orders'], ['gmv', 'Sales', true], ['platform_revenue', 'TerraVoltix revenue', true], ['awaiting_vendor', 'Awaiting vendor'], ['in_prep', 'In preparation'], ['out_for_delivery', 'Out for delivery'], ['awaiting_receipt', 'Awaiting receipt'], ['completed', 'Completed'], ['late_now', 'Running late'], ['refunds_needed', 'Refunds to do']];
 const ACTIONS = { placed: ['accept'], accepted: ['prepare', 'ready', 'pickup'], preparing: ['ready', 'pickup'], ready_for_pickup: ['pickup'], out_for_delivery: ['deliver'], delivered: ['receive'] };
 
@@ -29,7 +29,7 @@ export default function AdminOrders() {
       {stats && (
         <dl className="stat-grid">
           {STAT.map(([k, label, money]) => <div key={k} className={(k === 'late_now' || k === 'refunds_needed') && stats[k] > 0 ? 'stat warn' : 'stat'}><dt>{label}</dt><dd>{money ? naira(stats[k]) : stats[k]}</dd></div>)}
-          <div className="stat"><dt>On time</dt><dd>{stats.on_time + stats.late_delivered ? `${Math.round((stats.on_time / (stats.on_time + stats.late_delivered)) * 100)}%` : '—'}</dd></div>
+          <div className="stat"><dt>On time</dt><dd>{stats.on_time + stats.late_delivered ? `${Math.round((stats.on_time / (stats.on_time + stats.late_delivered)) * 100)}%` : ' '}</dd></div>
         </dl>
       )}
       <div className="filter-row">

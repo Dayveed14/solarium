@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { naira } from '../../lib/format.js';
 
-const at = (iso) => (iso ? new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '—');
+const at = (iso) => (iso ? new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : ' ');
 const NEXT = {
   placed: [['accept', 'Accept order', 'btn-primary'], ['reject', 'Decline', 'btn-quiet']],
   accepted: [['prepare', 'Start preparing', 'btn-primary'], ['ready', 'Ready for pickup', 'btn-ghost']],

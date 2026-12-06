@@ -68,13 +68,13 @@ export default function AdminInstallers() {
                   <>
                     <h4 className="dash-h3">Registration</h4>
                     <dl className="reg-facts">
-                      <div><dt>Business</dt><dd>{detail.registration.business ?? '—'}</dd></div>
-                      <div><dt>Experience</dt><dd>{detail.registration.experience ?? '—'}</dd></div>
-                      <div><dt>Qualification</dt><dd>{detail.registration.qualification ?? '—'}</dd></div>
-                      <div><dt>Travels</dt><dd>{detail.registration.travelKm ? `up to ${detail.registration.travelKm} km` : '—'}</dd></div>
-                      <div><dt>Jobs taken</dt><dd>{detail.registration.projectTypes.join(', ') || '—'}</dd></div>
-                      <div><dt>At once</dt><dd>{detail.registration.capacity ?? '—'}</dd></div>
-                      <div><dt>Answers within</dt><dd>{detail.registration.responseTime ?? '—'}</dd></div>
+                      <div><dt>Business</dt><dd>{detail.registration.business ?? ' '}</dd></div>
+                      <div><dt>Experience</dt><dd>{detail.registration.experience ?? ' '}</dd></div>
+                      <div><dt>Qualification</dt><dd>{detail.registration.qualification ?? ' '}</dd></div>
+                      <div><dt>Travels</dt><dd>{detail.registration.travelKm ? `up to ${detail.registration.travelKm} km` : ' '}</dd></div>
+                      <div><dt>Jobs taken</dt><dd>{detail.registration.projectTypes.join(', ') || ' '}</dd></div>
+                      <div><dt>At once</dt><dd>{detail.registration.capacity ?? ' '}</dd></div>
+                      <div><dt>Answers within</dt><dd>{detail.registration.responseTime ?? ' '}</dd></div>
                       <div><dt>Repairs</dt><dd>{detail.registration.acceptsRepairs ? 'Yes' : 'No'}</dd></div>
                     </dl>
                     {detail.registration.about && <p className="request-message">{detail.registration.about}</p>}
