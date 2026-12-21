@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { formatDate, naira } from '../../lib/format.js';
 import { INSTALL_STATUS } from '../Installations.jsx';
 import { PhotoTiles } from '../repairs/shared.jsx';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
 
 const FILTERS = [['needs_action', 'Needs you'], ['', 'All active'], ['finding', 'Finding'], ['assigned', 'Assigned'], ['in_progress', 'In progress'], ['installer_done', 'Finished'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
 const MATCH = { queued: 'Waiting its turn', recommended: 'Recommended: your decision', offered: 'Offered to the installer', accepted: 'Accepted', declined: 'Declined', timed_out: 'Did not answer', passed: 'Passed over' };
@@ -16,6 +17,7 @@ function Detail({ refId, onChanged, setError }) {
   const [cancelling, setCancelling] = useState(false);
   const load = useCallback(() => api.adminInstall(refId).then(setD).catch((e) => setError(e.message)), [refId, setError]);
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load);
   const act = async (fn) => {
     setBusy(true); setError(null);
     try { await fn(); setCancelling(false); setReason(''); await load(); await onChanged(); } catch (e) { setError(e.message); }
@@ -109,6 +111,7 @@ export default function AdminInstallations() {
   const [open, setOpen] = useState(null);
   const load = useCallback(() => api.adminInstalls(filter).then(setData).catch((e) => setError(e.message)), [filter]);
   useEffect(() => { setData(null); load(); }, [load]);
+  useLiveRefresh(load);
   useEffect(() => { const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
   const s = data?.stats;
   return (

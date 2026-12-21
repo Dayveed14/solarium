@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import { formatDate, naira } from '../../lib/format.js';
 import { REPAIR_STATUS, statusTone } from './shared.jsx';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
 
 // A customer's repair requests.
 export default function Repairs() {
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
-  useEffect(() => { api.repairList().then((r) => setList(r.requests)).catch((e) => setError(e.message)); }, []);
+  const load = useCallback(() => api.repairList().then((r) => setList(r.requests)).catch((e) => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load);
   return (
     <div className="app-page">
       <header className="page-head">

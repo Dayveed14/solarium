@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Timeline from '../components/Timeline.jsx';
 import { naira } from '../lib/format.js';
+import { useLiveRefresh } from '../auth/NotificationsContext.jsx';
 
 const at = (iso) => new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
 
@@ -13,6 +14,7 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(null);
 
   const load = () => api.myOrder(ref).then((r) => setOrder(r.order)).catch((e) => setError(e.message));
+  useLiveRefresh(load);
   useEffect(() => {
     load();
     const t = setInterval(load, 30000); // follow the steps without needing a refresh

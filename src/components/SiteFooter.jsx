@@ -18,6 +18,7 @@ export default function SiteFooter() {
           <Link to="/partners">Partners</Link>
           <Link to="/blog">Blog</Link>
           <Link to="/guide">User guide</Link>
+          <Link to="/terms">Terms &amp; Conditions</Link>
           <Link to="/#platform">Platform</Link>
           <Link to="/#providers">For providers</Link>
           {ready && !user && <Link to="/login">Log in</Link>}

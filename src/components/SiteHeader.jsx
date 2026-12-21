@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useShop } from '../auth/ShopContext.jsx';
 import { useAssessment } from './AssessmentContext.jsx';
+import NotificationBell from './NotificationBell.jsx';
 
 const LINKS = [
   ['/#how', 'How it works'],
@@ -80,6 +81,7 @@ export default function SiteHeader() {
 
         <div className="nav-actions">
           {user?.role !== 'field_agent' && <Link to={inApp ? '/app/cart' : '/cart'} className="cart-link" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>Cart{count > 0 && <span className="cart-count">{count}</span>}</Link>}
+          {loggedIn && <NotificationBell />}
           {loggedIn ? (
             <span className="nav-desktop-only">
               <Link to="/app" className="btn btn-small btn-ghost">Dashboard</Link>

@@ -4,6 +4,8 @@ import { api } from '../../api.js';
 import { formatDate, naira } from '../../lib/format.js';
 import { INSTALL_STATUS } from '../Installations.jsx';
 import { PhotoPicker, PhotoTiles, statusTone } from '../repairs/shared.jsx';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
+import { useAuth } from '../../auth/AuthContext.jsx';
 
 const stamp = (iso) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
 
@@ -94,6 +96,7 @@ function JobCard({ job, onChange, setError }) {
 
 // An approved installer's installation work: offers to answer, and the jobs they have taken.
 export default function InstallerJobs() {
+  const { user } = useAuth();
   const [offers, setOffers] = useState(null);
   const [mine, setMine] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -107,6 +110,7 @@ export default function InstallerJobs() {
       setOffers(o.jobs); setMine(m.jobs); setSummary({ earnings: m.earnings, rating: m.rating });
     } catch (e) { setError(e.message); }
   }, []);
+  useLiveRefresh(load);
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
 
   const answer = async (ref, fn) => {
@@ -118,7 +122,7 @@ export default function InstallerJobs() {
 
   return (
     <div className="wrap dash">
-      <header className="dash-head"><div><p className="eyebrow">Installer account</p><h1>Installation jobs</h1></div></header>
+      <header className="dash-head"><div><p className="eyebrow">{user.role === 'solar_company' ? 'Solar company · install side' : 'Installer account'}</p><h1>Installation jobs</h1></div></header>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!offers && !error && <p className="muted" role="status">Loading…</p>}
 

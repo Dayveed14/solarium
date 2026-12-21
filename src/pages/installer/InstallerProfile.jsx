@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api.js';
 import { FilesBox, MultiRow, OptionRow } from './RegistrationParts.jsx';
+import { useAuth } from '../../auth/AuthContext.jsx';
 
 // An installer's working profile: what customers and our team use to match jobs. Who they are stays locked once approved.
 export default function InstallerProfile() {
+  const { user } = useAuth();
   const [st, setSt] = useState(null);
   const [form, setForm] = useState({});
   const [error, setError] = useState(null);
@@ -41,7 +43,7 @@ export default function InstallerProfile() {
 
   return (
     <div className="wrap dash">
-      <header className="dash-head"><div><p className="eyebrow">Installer account</p><h1>Your work profile</h1><p className="muted">Keep this up to date so the right jobs reach you.</p></div></header>
+      <header className="dash-head"><div><p className="eyebrow">{user.role === 'solar_company' ? 'Solar company · install side' : 'Installer account'}</p><h1>Your work profile</h1><p className="muted">Keep this up to date so the right jobs reach you.</p></div></header>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="profile-form reg-step">
         {locked && (

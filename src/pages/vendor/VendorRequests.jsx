@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
 import { PLAN_LABEL, formatDate, kwh, naira, sizeText } from '../../lib/format.js';
 
-const STATUS_LABEL = { new: 'New', contacted: 'Contacted', won: 'Won', lost: 'Lost', cancelled: 'Cancelled by customer' };
+const STATUS_LABEL = {
+  new: 'New', contacted: 'Contacted', won: 'Won', lost: 'Lost', cancelled: 'Cancelled by customer',
+  accepted: 'Payment link sent', paid: 'Paid', declined: 'Declined', expired: 'Link expired',
+};
+const hoursLeft = (m) => (m >= 120 ? `${Math.floor(m / 60)} hours` : `${Math.max(1, m)} minutes`);
 
 function Ask({ r }) {
   const s = r.summary;
@@ -14,9 +20,9 @@ function Ask({ r }) {
         <p className="muted">
           {o.plan === 'buy' && `Buy for ${naira(o.upfront)}`}
           {o.plan === 'lease' && `${naira(o.monthly)}/month for ${o.termMonths} months${o.upfront ? `, ${naira(o.upfront)} deposit` : ''}`}
-          {o.plan === 'rent' && `${naira(o.monthly)}/month`}
+          {o.plan === 'rent' && `${naira(o.monthly)}/month for ${o.termMonths} months${o.deposit ? `, ${naira(o.deposit)} refundable deposit` : ''}`}
           {o.plan === 'eaas' && `${naira(o.monthly)}/month for ${o.termMonths} months${o.upfront ? `, ${naira(o.upfront)} due at installation` : ''}${o.eaas ? `, ${naira(o.eaas.deposit)} refundable deposit` : ''}`}
-          {' · '}{s.deal.specs.panelKwp} kWp · {s.deal.specs.inverterKva} kVA · {s.deal.specs.batteryKwh} kWh
+          {s.deal.specs && <>{' · '}{s.deal.specs.panelKwp} kWp · {s.deal.specs.inverterKva} kVA · {s.deal.specs.batteryKwh} kWh</>}
         </p>
       </>
     );
@@ -39,10 +45,15 @@ export default function VendorRequests() {
   const [error, setError] = useState(null);
 
   const load = () => api.vendorRequests().then((r) => setItems(r.requests)).catch((e) => setError(e.message));
+  useLiveRefresh(load);
   useEffect(() => {
     load();
   }, []);
 
+  const act = async (fn) => {
+    setError(null);
+    try { await fn(); load(); } catch (e) { setError(e.message); load(); }
+  };
   const setStatus = async (id, status) => {
     setError(null);
     try {
@@ -60,7 +71,7 @@ export default function VendorRequests() {
       <div className="section-head">
         <div>
           <h2 className="dash-h2">Requests</h2>
-          <p className="muted">Customers who asked you for a deal or for parts. Contact them directly, then mark where it stands.</p>
+          <p className="muted">Customers who asked you for a deal or for parts. Accept a buy request to send the customer a payment link, and it becomes an order.</p>
         </div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -88,12 +99,29 @@ export default function VendorRequests() {
                 {' · '}{formatDate(r.createdAt)}
               </p>
               <Ask r={r} />
-              <p className="muted">
+              {n.requirement && <p className="muted">
                 Their need: {n.segment === 'business' ? 'business' : 'home'} in {n.discoName} · {kwh(n.kwhPerDay)} kWh/day · at least {n.requirement.panelKwp} kWp,
                 {' '}{n.requirement.inverterKva} kVA, {n.requirement.batteryKwh} kWh battery
-              </p>
+              </p>}
               {r.message && <blockquote className="request-message">{r.message}</blockquote>}
-              {r.status !== 'cancelled' && (
+              {r.status === 'new' && (
+                <div className="row-actions">
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => act(() => api.vendorRequestAccept(r.id))}>Accept and send payment link</button>
+                  <button type="button" className="btn btn-quiet btn-small" onClick={() => act(() => api.vendorRequestDecline(r.id))}>Decline</button>
+                </div>
+              )}
+              {r.status === 'accepted' && (
+                <>
+                  <p className="muted">The customer has been told to pay. The link stays open for {hoursLeft(r.expiresInMinutes ?? 0)}.</p>
+                  <div className="row-actions"><button type="button" className="btn btn-quiet btn-small" onClick={() => act(() => api.vendorRequestDecline(r.id))}>Withdraw</button></div>
+                </>
+              )}
+              {r.status === 'paid' && <p className="muted">Paid. It is now order {r.orderRef} under <Link to="/app/orders">Orders</Link>: accept it to start fulfilment.</p>}
+              {r.status === 'expired' && <p className="muted">The customer did not pay in time. They can send a new request.</p>}
+              {['contacted', 'won', 'lost'].includes(r.status) && r.plan !== 'buy' && (
+                <p className="muted">This request was handled before payment links existed. New requests are accepted with a payment link instead.</p>
+              )}
+              {['contacted', 'won', 'lost'].includes(r.status) && r.plan !== 'buy' && (
                 <div className="row-actions">
                   {r.status === 'new' && <button type="button" className="btn btn-primary btn-small" onClick={() => setStatus(r.id, 'contacted')}>Mark contacted</button>}
                   {r.status !== 'won' && <button type="button" className="btn btn-ghost btn-small" onClick={() => setStatus(r.id, 'won')}>Mark won</button>}

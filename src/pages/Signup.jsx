@@ -9,12 +9,13 @@ import { loadPending } from '../lib/pending.js';
 const ROLES = [
   { key: 'individual', title: 'Individual', text: 'For my home' },
   { key: 'business', title: 'Business', text: 'For my company or organisation' },
-  { key: 'vendor', title: 'Vendor', text: 'I sell solar and power equipment' },
-  { key: 'installer', title: 'Installer', text: 'I install systems for customers' },
+  { key: 'vendor', title: 'Vendor', text: 'I sell solar and power equipment (outright or on a lease), I do not install' },
+  { key: 'installer', title: 'Installer', text: 'I install systems for customers, I do not sell' },
+  { key: 'solar_company', title: 'Solar company', text: 'A registered company that sells and installs, and offers rent and energy as a service' },
 ];
 export const VENDOR_TYPES = [
   { key: 'seller', title: 'Seller', text: 'I sell products from a shop or business. I will upload proof of my shop or business.' },
-  { key: 'company', title: 'Company', text: 'A registered company that sells, installs and can offer Energy-as-a-Service. I will upload my CAC and company documents.' },
+  { key: 'company', title: 'Company', text: 'A registered company that sells equipment. I will upload my CAC and company documents.' },
 ];
 
 export default function Signup() {
@@ -34,8 +35,8 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const needsCompany = role === 'business' || role === 'vendor';
-  const hasPending = Boolean(loadPending()?.result) && role !== 'vendor' && role !== 'installer';
+  const needsCompany = role === 'business' || role === 'vendor' || role === 'solar_company';
+  const hasPending = Boolean(loadPending()?.result) && role !== 'vendor' && role !== 'installer' && role !== 'solar_company';
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const submit = async (e) => {
@@ -111,11 +112,13 @@ export default function Signup() {
               {fieldErrors.vendorType && <small className="err">{fieldErrors.vendorType}</small>}
             </fieldset>
           )}
-          {(role === 'vendor' || role === 'installer') && (
+          {(role === 'vendor' || role === 'installer' || role === 'solar_company') && (
             <p className="muted small-note">
               {role === 'installer'
                 ? 'After confirming your email you will finish a short registration: your experience, a skills check and two references. Our team reviews it before you receive jobs.'
-                : 'After confirming your email you will upload your documents. Our team reviews them before you can post products.'}
+                : role === 'solar_company'
+                  ? 'After confirming your email you will upload your company documents (including your CAC). Our team reviews them once, and approves you to sell and to take install jobs.'
+                  : 'After confirming your email you will upload your documents. Our team reviews them before you can post products.'}
             </p>
           )}
 
@@ -127,7 +130,7 @@ export default function Signup() {
 
           {needsCompany && (
             <label className="field">
-              <span>{role === 'vendor' ? (vendorType === 'company' ? 'Company name' : 'Shop or business name') : 'Business or organisation name'}</span>
+              <span>{role === 'solar_company' ? 'Company name' : role === 'vendor' ? (vendorType === 'company' ? 'Company name' : 'Shop or business name') : 'Business or organisation name'}</span>
               <input type="text" autoComplete="organization" value={form.companyName} onChange={set('companyName')} aria-invalid={Boolean(fieldErrors.companyName)} required />
               {fieldErrors.companyName && <small className="err">{fieldErrors.companyName}</small>}
             </label>
@@ -149,7 +152,7 @@ export default function Signup() {
             value={address}
             onChange={setAddress}
             errors={fieldErrors}
-            legend={role === 'vendor' ? 'Business location (where orders are picked up)' : role === 'installer' ? 'Where you are based (you get jobs in your state)' : 'Delivery address'}
+            legend={role === 'vendor' || role === 'solar_company' ? 'Business location (where orders are picked up, and where you install from)' : role === 'installer' ? 'Where you are based (you get jobs in your state)' : 'Delivery address'}
           />
           <p className="muted small-note">TerraVoltix is live in Lagos and Abuja for now.</p>
 

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { formatDate, naira } from '../lib/format.js';
 import { INSTALL_STATUS } from './Installations.jsx';
 import { PayNotice, PhotoTiles, Stars, statusTone } from './repairs/shared.jsx';
+import { useLiveRefresh } from '../auth/NotificationsContext.jsx';
 
 const stamp = (iso) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
 const PROGRESS = [['finding', 'Finding an installer', 'We are choosing the best approved installer near you.'], ['assigned', 'Installer assigned', 'They will contact you before the date.'], ['on_the_way', 'On the way', 'Your installer has set off.'], ['on_site', 'At your site', 'They are taking pictures of the site before they begin.'], ['in_progress', 'Installing', 'The work is under way.'], ['installer_done', 'Please confirm', 'Check the work, then confirm below.'], ['completed', 'Completed', 'All done.']];
@@ -22,6 +23,7 @@ export default function InstallationDetail() {
   const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(() => api.installGet(ref).then((x) => setR(x.request)).catch((e) => setError(e.message)), [ref]);
+  useLiveRefresh(load);
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
 
   const act = async (fn) => {

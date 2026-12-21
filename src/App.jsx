@@ -6,6 +6,11 @@ import AddAccount from './pages/AddAccount.jsx';
 import Profile from './pages/Profile.jsx';
 import Security from './pages/Security.jsx';
 import Guide from './pages/Guide.jsx';
+import Terms from './pages/Terms.jsx';
+import RequestPay from './pages/RequestPay.jsx';
+import LeaseDetail from './pages/LeaseDetail.jsx';
+import VendorLeases from './pages/vendor/VendorLeases.jsx';
+import AdminLeases from './pages/admin/AdminLeases.jsx';
 import Partners from './pages/Partners.jsx';
 import VendorSubscription from './pages/vendor/VendorSubscription.jsx';
 import AdminSubscriptions from './pages/admin/AdminSubscriptions.jsx';
@@ -38,6 +43,8 @@ import AssessHome from './pages/assess/AssessHome.jsx';
 import GuidedFlow from './pages/assess/GuidedFlow.jsx';
 import SolarLanding from './pages/assess/SolarLanding.jsx';
 import { RouteSeo } from './components/Seo.jsx';
+import NotificationToasts from './components/NotificationToasts.jsx';
+import Notifications from './pages/Notifications.jsx';
 import Offers from './pages/Offers.jsx';
 import Results from './pages/Results.jsx';
 import SavedAssessment from './pages/SavedAssessment.jsx';
@@ -92,6 +99,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/guide" element={<Guide />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/partners" element={<Partners />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:slug" element={<BlogPost />} />
@@ -109,6 +117,8 @@ export default function App() {
           <Route path="/shop/deal/:id" element={<ItemPage kind="deal" />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout/return" element={<RequireAuth><CheckoutReturn /></RequireAuth>} />
+          <Route path="/leases/return" element={<RequireAuth><CheckoutReturn kind="lease" /></RequireAuth>} />
+          <Route path="/leases/mock" element={<RequireAuth><CheckoutReturn kind="lease" mock /></RequireAuth>} />
           <Route path="/checkout/mock" element={<RequireAuth><CheckoutReturn mock /></RequireAuth>} />
           <Route path="/dispatch" element={<Dispatch />} />
           <Route path="/installation/return" element={<RequireAuth><CheckoutReturn kind="installation" /></RequireAuth>} />
@@ -122,6 +132,7 @@ export default function App() {
           <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
             <Route path="/app" element={<AppHome />} />
             <Route path="/app/profile" element={<Profile />} />
+            <Route path="/app/notifications" element={<Notifications />} />
             <Route path="/app/password" element={<Security />} />
             <Route path="/app/shop" element={<Only roles={['individual', 'business']}><Shop /></Only>} />
             <Route path="/app/shop/product/:id" element={<Only roles={['individual', 'business']}><ItemPage kind="product" /></Only>} />
@@ -132,31 +143,35 @@ export default function App() {
             <Route path="/app/add-account" element={<AddAccount />} />
             <Route path="/app/assessments/:id" element={<Only roles={['individual', 'business']}><SavedAssessment /></Only>} />
             <Route path="/app/assessments/:id/offers" element={<Only roles={['individual', 'business']}><Offers /></Only>} />
-            <Route path="/app/verification" element={<Only roles={['vendor']}><VendorShell open><VendorVerification /></VendorShell></Only>} />
+            <Route path="/app/verification" element={<Only roles={['vendor', 'solar_company']}><VendorShell open><VendorVerification /></VendorShell></Only>} />
             <Route path="/app/installations" element={<Only roles={['individual', 'business']}><Installations /></Only>} />
             <Route path="/app/installations/:ref" element={<Only roles={['individual', 'business']}><InstallationDetail /></Only>} />
             <Route path="/app/repairs" element={<Only roles={['individual', 'business']}><Repairs /></Only>} />
             <Route path="/app/repairs/new" element={<Only roles={['individual', 'business']}><RepairNew /></Only>} />
             <Route path="/app/repairs/:ref" element={<Only roles={['individual', 'business']}><RepairDetail /></Only>} />
-            <Route path="/app/installer-jobs" element={<Only roles={['installer']}><InstallerJobs /></Only>} />
-            <Route path="/app/repair-jobs" element={<Only roles={['installer']}><RepairJobs /></Only>} />
+            <Route path="/app/installer-jobs" element={<Only roles={['installer', 'solar_company']}><InstallerJobs /></Only>} />
+            <Route path="/app/repair-jobs" element={<Only roles={['installer', 'solar_company']}><RepairJobs /></Only>} />
             <Route path="/app/admin-repairs" element={<Only roles={['admin']}><AdminShell><AdminRepairs /></AdminShell></Only>} />
-            <Route path="/app/subscription" element={<Only roles={['vendor']}><VendorShell open><VendorSubscription /></VendorShell></Only>} />
+            <Route path="/app/subscription" element={<Only roles={['vendor', 'solar_company']}><VendorShell open><VendorSubscription /></VendorShell></Only>} />
             <Route path="/app/admin-subscriptions" element={<Only roles={['admin']}><AdminShell><AdminSubscriptions /></AdminShell></Only>} />
             <Route path="/app/site-assessment" element={<Only roles={['business']}><SiteAssessments /></Only>} />
             <Route path="/app/site-assessment/:ref" element={<Only roles={['business']}><SiteAssessmentDetail /></Only>} />
             <Route path="/app/jobs/:ref" element={<Only roles={['field_agent']}><AgentJob /></Only>} />
             <Route path="/app/audits" element={<Only roles={['admin']}><AdminShell><AdminAudits /></AdminShell></Only>} />
             <Route path="/app/field-agents" element={<Only roles={['admin']}><AdminShell><AdminAgents /></AdminShell></Only>} />
-            <Route path="/app/register" element={<Only roles={['installer']}><InstallerRegister /></Only>} />
-            <Route path="/app/installer-profile" element={<Only roles={['installer']}><InstallerProfile /></Only>} />
+            <Route path="/app/register" element={<Only roles={['installer', 'solar_company']}><InstallerRegister /></Only>} />
+            <Route path="/app/installer-profile" element={<Only roles={['installer', 'solar_company']}><InstallerProfile /></Only>} />
             <Route path="/app/quiz" element={<Navigate to="/app/register" replace />} />
             <Route path="/app/admin-installations" element={<Only roles={['admin']}><AdminShell><AdminInstallations /></AdminShell></Only>} />
             <Route path="/app/blog" element={<Only roles={['admin']}><AdminShell><AdminBlog /></AdminShell></Only>} />
             <Route path="/app/installers" element={<Only roles={['admin']}><AdminShell><AdminInstallers /></AdminShell></Only>} />
-            <Route path="/app/products" element={<Only roles={['vendor']}><VendorShell><VendorProducts /></VendorShell></Only>} />
-            <Route path="/app/deals" element={<Only roles={['vendor']}><VendorShell><VendorDeals /></VendorShell></Only>} />
-            <Route path="/app/requests" element={<Only roles={['vendor']}><VendorShell><VendorRequests /></VendorShell></Only>} />
+            <Route path="/app/products" element={<Only roles={['vendor', 'solar_company']}><VendorShell><VendorProducts /></VendorShell></Only>} />
+            <Route path="/app/deals" element={<Only roles={['vendor', 'solar_company']}><VendorShell><VendorDeals /></VendorShell></Only>} />
+            <Route path="/app/requests/:id/pay" element={<Only roles={['individual', 'business']}><RequestPay /></Only>} />
+            <Route path="/app/leases/:ref" element={<Only roles={['individual', 'business']}><LeaseDetail /></Only>} />
+            <Route path="/app/lease-plans" element={<Only roles={['vendor', 'solar_company']}><VendorShell><VendorLeases /></VendorShell></Only>} />
+            <Route path="/app/admin-leases" element={<Only roles={['admin']}><AdminShell><AdminLeases /></AdminShell></Only>} />
+            <Route path="/app/requests" element={<Only roles={['vendor', 'solar_company']}><VendorShell><VendorRequests /></VendorShell></Only>} />
             <Route path="/app/pricing" element={<Only roles={['admin']}><AdminShell><AdminPricing /></AdminShell></Only>} />
             <Route path="/app/admin-products" element={<Only roles={['admin']}><AdminShell><AdminProducts /></AdminShell></Only>} />
             <Route path="/app/users" element={<Only roles={['admin']}><AdminShell><AdminUsers /></AdminShell></Only>} />
@@ -167,6 +182,7 @@ export default function App() {
       </main>
       <SiteFooter />
       <AssessmentModal />
+      <NotificationToasts />
     </>
   );
 }

@@ -7,6 +7,9 @@ import LocationBar from '../components/LocationBar.jsx';
 import Qty from '../components/Qty.jsx';
 import { naira } from '../lib/format.js';
 import { useShopPaths } from '../lib/shopBase.js';
+import TermsCheck from '../components/TermsCheck.jsx';
+import Recipient, { useRecipient } from '../components/Recipient.jsx';
+import { TERMS_VERSION } from '../lib/terms.js';
 
 const when = (iso) => new Date(iso).toLocaleString('en-NG', { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID().replaceAll('-', '') : `${Date.now()}${Math.random().toString(16).slice(2)}`).slice(0, 40);
@@ -20,11 +23,15 @@ export default function Cart() {
   const [issues, setIssues] = useState([]);
   const [error, setError] = useState(null);
   const [paying, setPaying] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [recipient, setRecipient] = useState({ name: '', phone: '' });
+  const [fieldErrors, setFieldErrors] = useState({});
   const key = useRef(null); // one key per attempt: pressing Pay twice must not make two orders
 
   const canBuy = user && (user.role === 'individual' || user.role === 'business');
   const cartKey = JSON.stringify([shop.cart.map((i) => [i.kind, i.id, i.qty]), shop.dest]);
-  const destBody = shop.mode === 'other' && shop.dest ? { line: shop.dest.line, state: shop.dest.state, areaId: shop.dest.areaId } : undefined;
+  const rcv = useRecipient(recipient);
+  const destBody = shop.mode === 'other' && shop.dest ? { line: shop.dest.line, state: shop.dest.state, areaId: shop.dest.areaId, ...rcv.body } : undefined;
 
   useEffect(() => {
     key.current = null; // the cart changed, so this is a new attempt
@@ -51,11 +58,12 @@ export default function Cart() {
     key.current ??= newKey();
     try {
       const items = shop.cart.map(({ kind, id, qty }) => ({ kind, id, qty }));
-      const res = await api.checkout(items, destBody, key.current);
+      const res = await api.checkout(items, destBody, key.current, agreed ? TERMS_VERSION : undefined);
       if (res.alreadyPaid) { shop.clear(); navigate(`/app/orders/${res.order.ref}`); return; }
       try { sessionStorage.setItem('solalium.pending', res.order.ref); } catch { /* ignore */ }
       window.location.assign(res.payment.authorizationUrl);
     } catch (e) {
+      setFieldErrors(e instanceof ApiError ? (e.details?.fields ?? {}) : {});
       setError(e.message);
       if (e instanceof ApiError && e.code === 'CART_ISSUES') setIssues(e.details?.issues ?? []);
       setPaying(false);
@@ -101,16 +109,18 @@ export default function Cart() {
             <dl className="summary-list">
               <div><dt>Items</dt><dd>{naira(quote.subtotal)}</dd></div>
               {quote.serviceCharge > 0 && <div><dt>Service charge</dt><dd>{naira(quote.serviceCharge)}</dd></div>}
-              <div><dt>Delivery{quote.vendorCount > 1 ? ` (${quote.vendorCount} vendors)` : ''}</dt><dd>{naira(quote.deliveryFee)}</dd></div>
+              <div><dt>Delivery{quote.vendorCount > 1 ? ` (${quote.vendorCount} vendors)` : ''}{quote.delivery.vehicles?.length === 1 ? ` · by ${quote.delivery.vehicles[0]}` : quote.delivery.vehicles?.length > 1 ? ' · bike and car' : ''}</dt><dd>{naira(quote.deliveryFee)}</dd></div>
               <div className="total"><dt>Total</dt><dd>{naira(quote.total)}</dd></div>
             </dl>
           )}
           {quote && <p className="muted">Expected by {when(quote.delivery.promisedBy)}{quote.delivery.afterHours ? ', the next working day' : ''}.</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
+          {canBuy && rcv.other && <Recipient recipient={recipient} onChange={setRecipient} crossState={rcv.crossState} errors={fieldErrors} />}
+          {canBuy && <TermsCheck checked={agreed} onChange={setAgreed} />}
           {!user ? (
             <Link to="/login" state={{ next: '/cart' }} className="btn btn-primary">Log in to check out</Link>
           ) : (
-            <button type="button" className="btn btn-primary" disabled={!quote || paying} onClick={pay}>{paying ? 'Taking you to payment…' : 'Pay with Paystack'}</button>
+            <button type="button" className="btn btn-primary" disabled={!quote || paying || !agreed || !rcv.ready} onClick={pay}>{paying ? 'Taking you to payment…' : 'Pay with Paystack'}</button>
           )}
           <p className="muted small">Payments are handled by Paystack. We never see your card details.</p>
         </aside>

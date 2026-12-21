@@ -4,8 +4,8 @@ import { api } from '../api.js';
 import Seo from '../components/Seo.jsx';
 import { PUBLIC_PAGES } from '../lib/seo.js';
 
-const KIND = { seller: 'Seller', company: 'Company', installer: 'Installer' };
-const TABS = [['', 'Everyone'], ['seller', 'Sellers'], ['company', 'Companies'], ['installer', 'Installers']];
+const KIND = { seller: 'Seller', company: 'Solar company', installer: 'Installer' };
+const TABS = [['', 'Everyone'], ['seller', 'Sellers'], ['company', 'Solar companies'], ['installer', 'Installers']];
 const COLUMNS = [['name', 'Name'], ['kind', 'Type'], ['stateName', 'State'], ['areaName', 'Area']];
 
 // A public, sortable list of everyone on the platform who is approved: sellers, companies and installers.
@@ -36,7 +36,7 @@ export default function Partners() {
       <h1>Our partners</h1>
       <p className="muted">
         Sellers, solar companies and installers who have been checked by TerraVoltix. Sort by state or area to find someone near you.
-        {data ? ` ${data.counts.seller} sellers, ${data.counts.company} companies, ${data.counts.installer} installers.` : ''}
+        {data ? ` ${data.counts.seller} sellers, ${data.counts.company} solar companies, ${data.counts.installer} installers.` : ''}
       </p>
 
       <div className="partner-filters">

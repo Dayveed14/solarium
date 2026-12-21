@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useLiveRefresh } from '../auth/NotificationsContext.jsx';
+import { STATUS, kindOf } from '../lib/plans.js';
 import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useAssessment } from '../components/AssessmentContext.jsx';
@@ -19,6 +21,7 @@ export default function Dashboard() {
   const [pending, setPending] = useState(() => loadPending());
   const [saving, setSaving] = useState(false);
   const [requests, setRequests] = useState(null);
+  const [leases, setLeases] = useState([]);
 
   useEffect(() => {
     if (!isCustomer) return undefined;
@@ -33,6 +36,10 @@ export default function Dashboard() {
   }, [isCustomer]);
 
   const loadRequests = () => api.myRequests().then((r) => setRequests(r.requests)).catch(() => setRequests([]));
+  useLiveRefresh(loadRequests);
+  const loadLeases = () => api.myLeases().then((r) => setLeases(r.plans)).catch(() => setLeases([]));
+  useEffect(() => { if (isCustomer) loadLeases(); }, [isCustomer]);
+  useLiveRefresh(() => { if (isCustomer) loadLeases(); });
   useEffect(() => {
     if (isCustomer) loadRequests();
   }, [isCustomer]);
@@ -133,6 +140,24 @@ export default function Dashboard() {
       )}
 
 
+      {isCustomer && leases.length > 0 && (
+        <section aria-labelledby="dash-leases" className="dash-section">
+          <h2 id="dash-leases" className="dash-h2">Your monthly plans</h2>
+          <ul className="a-list">
+            {leases.map((p) => (
+              <li key={p.ref} className="request-row">
+                <div className="a-main">
+                  <strong>{p.title}</strong>
+                  <small>{kindOf(p).name}{p.power?.status === 'off' ? ' · POWER OFF' : ''} · {p.paidCount} of {p.months} monthly payments made{p.next ? ` · next ${naira(p.next.amount)} on ${p.next.dueDate}` : ''}</small>
+                </div>
+                <span className={`badge badge-lease-${p.status}`}>{STATUS(p)}</span>
+                <Link to={`/app/leases/${p.ref}`} className="btn btn-ghost btn-small">View plan</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {isCustomer && requests?.length > 0 && (
         <section aria-labelledby="dash-requests" className="dash-section">
           <h2 id="dash-requests" className="dash-h2">Your requests to vendors</h2>
@@ -147,8 +172,10 @@ export default function Dashboard() {
                   <span>{r.monthlyPrice ? 'Monthly' : 'Price'}</span>
                   <strong>{naira(r.monthlyPrice ?? r.upfrontPrice ?? 0)}</strong>
                 </div>
-                <span className={`badge badge-${r.status}`}>{r.status === 'new' ? 'Sent' : r.status === 'cancelled' ? 'Cancelled' : r.status[0].toUpperCase() + r.status.slice(1)}</span>
-                {(r.status === 'new' || r.status === 'contacted') && (
+                <span className={`badge badge-${r.status}`}>{{ new: 'Sent', cancelled: 'Cancelled', accepted: 'Accepted: pay now', paid: 'Paid', declined: 'Declined', expired: 'Link expired' }[r.status] ?? r.status[0].toUpperCase() + r.status.slice(1)}</span>
+                {r.status === 'accepted' && <Link to={`/app/requests/${r.id}/pay`} className="btn btn-primary btn-small">Review and pay</Link>}
+                {r.status === 'paid' && r.orderRef && <Link to={`/app/orders/${r.orderRef}`} className="btn btn-ghost btn-small">View order</Link>}
+                {(r.status === 'new' || r.status === 'contacted' || r.status === 'accepted') && (
                   <button type="button" className="btn btn-quiet btn-small" onClick={() => cancelRequest(r.id)}>Cancel</button>
                 )}
               </li>

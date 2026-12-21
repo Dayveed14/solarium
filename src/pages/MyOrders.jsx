@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { formatDate, naira } from '../lib/format.js';
+import { useLiveRefresh } from '../auth/NotificationsContext.jsx';
 
 export default function MyOrders() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState(null);
-  useEffect(() => { api.myOrders().then((r) => setOrders(r.orders)).catch((e) => setError(e.message)); }, []);
+  const load = useCallback(() => api.myOrders().then((r) => setOrders(r.orders)).catch((e) => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load);
 
   return (
     <div className="app-page">
