@@ -68,7 +68,7 @@ export default function AdminVendors() {
               {v.contactName} · <a href={`mailto:${v.email}`}>{v.email}</a>
               {v.phone && <> · <a href={`tel:${v.phone}`}>{v.phone}</a></>} · joined {formatDate(v.createdAt)}
             </p>
-            <p className="muted">{v.vendorType === 'company' ? 'Company' : 'Seller'} · {v.documents} document{v.documents === 1 ? '' : 's'}{v.submittedAt ? ` · sent ${formatDate(v.submittedAt)}` : ' · nothing sent yet'}</p>
+            <p className="muted">{v.role === 'solar_company' ? 'Solar company (sells and installs)' : v.vendorType === 'company' ? 'Company vendor' : 'Seller'} · {v.documents} document{v.documents === 1 ? '' : 's'}{v.submittedAt ? ` · sent ${formatDate(v.submittedAt)}` : ' · nothing sent yet'}</p>
             <p className="muted">{v.products} products · {v.activeDeals} live deals{v.accountStatus !== 'active' ? ' · account suspended' : ''}</p>
             <div className="row-actions">
               <button type="button" className="btn btn-ghost btn-small" onClick={() => toggle(v.userId)}>{open === v.userId ? 'Close' : 'Review documents'}</button>

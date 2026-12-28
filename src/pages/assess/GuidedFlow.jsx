@@ -45,6 +45,7 @@ export default function GuidedFlow() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [selectedPreset, setSelectedPreset] = useState(null);
+  const [presetSnap, setPresetSnap] = useState(null);
 
   useEffect(() => { saveDraft(a); }, [a]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [a.step]);
@@ -110,6 +111,7 @@ export default function GuidedFlow() {
 
   set({ selection: sel });
   setSelectedPreset(preset.id);
+  setPresetSnap(JSON.stringify(sel));
 };
 
   const chosenCount = tickedIds.length;
@@ -222,7 +224,7 @@ export default function GuidedFlow() {
   <button
     key={p.id}
     type="button"
-    className={`chip-btn ${selectedPreset === p.id ? 'selected' : ''}`}
+    className={`chip-btn ${selectedPreset === p.id && presetSnap === JSON.stringify(a.selection) ? 'selected' : ''}`}
     onClick={() => applyPreset(p)}
   >
     {p.label}

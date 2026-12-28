@@ -17,7 +17,7 @@ export default function AppHome() {
       </AdminShell>
     );
   }
-  if (user.role === 'vendor') {
+  if (user.role === 'vendor' || user.role === 'solar_company') {
     return (
       <VendorShell open>
         <VendorOverview />

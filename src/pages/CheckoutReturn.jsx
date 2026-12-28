@@ -10,8 +10,9 @@ export default function CheckoutReturn({ mock = false, kind = 'order' }) {
   const install = kind === 'installation';
   const repair = kind === 'repair';
   const sub = kind === 'subscription';
-  const verify = fee ? api.vendorFeeVerify : sub ? api.vendorSubscriptionVerify : install ? api.installVerify : repair ? api.repairVerify : api.verifyPayment;
-  const mockPay = fee ? api.vendorFeeMockPay : sub ? api.vendorSubscriptionMockPay : install ? api.installMockPay : repair ? api.repairMockPay : api.mockPay;
+  const lease = kind === 'lease';
+  const verify = lease ? api.leaseVerify : fee ? api.vendorFeeVerify : sub ? api.vendorSubscriptionVerify : install ? api.installVerify : repair ? api.repairVerify : api.verifyPayment;
+  const mockPay = lease ? api.leaseMockPay : fee ? api.vendorFeeMockPay : sub ? api.vendorSubscriptionMockPay : install ? api.installMockPay : repair ? api.repairMockPay : api.mockPay;
   const [params] = useSearchParams();
   const reference = params.get('reference') || params.get('trxref');
   const shop = useShop();
@@ -24,7 +25,7 @@ export default function CheckoutReturn({ mock = false, kind = 'order' }) {
     verify(reference)
       .then((r) => {
         if (cancelled) return;
-        if (r.status === 'paid') { if (!fee && !install && !repair && !sub) shop.clear(); setState({ phase: 'paid', ref: r.orderRef ?? r.requestRef }); }
+        if (r.status === 'paid') { if (!fee && !install && !repair && !sub && !lease) shop.clear(); setState({ phase: 'paid', ref: r.orderRef ?? r.requestRef ?? r.planRef }); }
         else if (r.status === 'failed') setState({ phase: 'failed', ref: r.orderRef });
         else if (tries < 5) setTimeout(() => !cancelled && setTries((n) => n + 1), 2500);
         else setState({ phase: 'pending', ref: r.orderRef });
@@ -40,7 +41,7 @@ export default function CheckoutReturn({ mock = false, kind = 'order' }) {
         <h1>Simulated payment page</h1>
         <p className="muted">Paystack is not connected on this server, so this stands in for the payment page. No money moves.</p>
         <button type="button" className="btn btn-primary" onClick={async () => {
-          try { const r = await mockPay(reference); if (!fee && !install && !repair && !sub) shop.clear(); setState({ phase: 'paid', ref: r?.requestRef ?? sessionStorage.getItem('solalium.pending') }); } catch (e) { setState({ phase: 'error', message: e.message }); }
+          try { const r = await mockPay(reference); if (!fee && !install && !repair && !sub && !lease) shop.clear(); setState({ phase: 'paid', ref: r?.requestRef ?? r?.planRef ?? sessionStorage.getItem('solalium.pending') }); } catch (e) { setState({ phase: 'error', message: e.message }); }
         }}>Pay now (simulation)</button>
         {state.phase === 'error' && <p className="form-error" role="alert">{state.message}</p>}
       </div>
@@ -50,6 +51,13 @@ export default function CheckoutReturn({ mock = false, kind = 'order' }) {
   return (
     <div className="wrap narrow">
       {state.phase === 'checking' && <><h1>Confirming your payment…</h1><p className="muted" role="status">This takes a few seconds. Please don&apos;t close this page.</p></>}
+      {state.phase === 'paid' && lease && (
+        <>
+          <h1>Payment received</h1>
+          <p>Thank you. We have emailed your receipt.</p>
+          <Link to={state.ref ? `/app/leases/${state.ref}` : '/app'} className="btn btn-primary">See your lease plan</Link>
+        </>
+      )}
       {state.phase === 'paid' && sub && (
         <>
           <h1>Subscription paid</h1>

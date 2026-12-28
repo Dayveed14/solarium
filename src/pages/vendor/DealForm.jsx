@@ -101,7 +101,7 @@ export default function DealForm({ deal, onClose, onSaved }) {
   const [rules, setRules] = useState(null);
   const [preview, setPreview] = useState(null);
   useEffect(() => {
-    if (user.vendorType === 'company') api.vendorEaasRules().then(setRules).catch(() => {});
+    if (user.role === 'solar_company') api.vendorEaasRules().then(setRules).catch(() => {});
   }, []);
 
   // Live price check: the server works the monthly fee out from the terms, so the vendor sees what customers will see.
@@ -299,20 +299,24 @@ export default function DealForm({ deal, onClose, onSaved }) {
             </div>
 
             <div className="plan-box">
-              <label className="plan-toggle"><input type="checkbox" checked={f.rentOn} onChange={set('rentOn')} /> Rent</label>
-              {f.rentOn && (
+              {user.role !== 'solar_company' ? (
+                <p className="muted">Rent is offered by solar companies, which own and service the equipment. Vendors sell outright or on a lease.</p>
+              ) : (
+                <label className="plan-toggle"><input type="checkbox" checked={f.rentOn} onChange={set('rentOn')} /> Rent</label>
+              )}
+              {f.rentOn && user.role === 'solar_company' && (
                 <label className="field"><span>Monthly rent (₦)</span>
                   <input type="text" inputMode="numeric" value={f.rentMonthly} onChange={setMoney('rentMonthly')} aria-invalid={Boolean(errors.rentMonthly)} />{err('rentMonthly')}</label>
               )}
             </div>
 
             <div className="plan-box">
-              {user.vendorType !== 'company' || !isSystem ? (
-                <p className="muted">{user.vendorType !== 'company' ? <>Energy as a service is for registered companies. Register as a <strong>Company</strong> and upload your CAC to offer it.</> : 'Energy as a service needs a full system: add a panel, an inverter and a battery from your products.'}</p>
+              {user.role !== 'solar_company' || !isSystem ? (
+                <p className="muted">{user.role !== 'solar_company' ? <>Energy as a service is offered by <strong>solar companies</strong>, which own and service the equipment. Vendors sell outright or on a lease.</> : 'Energy as a service needs a full system: add a panel, an inverter and a battery from your products.'}</p>
               ) : (
                 <label className="plan-toggle"><input type="checkbox" checked={f.eaasOn} onChange={set('eaasOn')} /> Energy as a service</label>
               )}
-              {f.eaasOn && user.vendorType === 'company' && isSystem && (
+              {f.eaasOn && user.role === 'solar_company' && isSystem && (
                 <div className="eaas-form">
                   <p className="muted">
                     You don&apos;t type a monthly fee. It is worked out from your cost and the return you want, plus running costs, a risk allowance and TerraVoltix&apos;s {rules ? Math.round(rules.platformFeePct * 100) : 6}% fee.

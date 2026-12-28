@@ -85,7 +85,7 @@ def run(p, label, ctx_args):
     overflow('home'); shot('home')
     page.get_by_role('button', name=re.compile('explore your energy needs', re.I)).first.click()
     page.wait_for_url(re.compile('/assess$'), timeout=6000); page.wait_for_load_state('networkidle')
-    assert page.get_by_role('heading', name='What are you looking to power?').count() == 1
+    expect(page.get_by_role('heading', name='What are you looking to power?')).to_have_count(1)  # waits, instead of counting at one instant
     overflow('assess-home'); shot('assess-home')
     # A category that is not live yet takes an email and nothing else.
     page.get_by_role('button', name='Notify me when it opens').first.click()
@@ -181,7 +181,10 @@ def run(p, label, ctx_args):
     page.get_by_role('button', name='Add to cart').click()
     page.goto(BASE + '/cart'); page.wait_for_load_state('networkidle'); page.wait_for_timeout(800)
     shot('cart'); overflow('cart')
-    page.get_by_role('button', name=re.compile(r'^Pay|Pay ', re.I)).first.click()
+    pay_btn = page.get_by_role('button', name=re.compile(r'^Pay|Pay ', re.I)).first
+    assert pay_btn.is_disabled(), 'Pay must stay disabled until the Terms are ticked'
+    page.get_by_label(re.compile('I have read and agree')).check()
+    pay_btn.click()
     page.wait_for_url(re.compile('/checkout/mock'), timeout=10000)
     shot('pay-sim'); overflow('pay-sim')
     page.get_by_role('button', name=re.compile('pay|confirm|simulate', re.I)).first.click()

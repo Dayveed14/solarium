@@ -7,6 +7,7 @@ import VendorFeeGate from './VendorFeeGate.jsx';
 import VerifyGate from './VerifyGate.jsx';
 
 const VERIFY_LABEL = { pending: 'Pending verification', verified: 'Verified vendor', rejected: 'Not approved' };
+const VERIFY_LABEL_SOLAR = { pending: 'Pending verification', verified: 'Verified solar company', rejected: 'Not approved' };
 const TYPE_LABEL = { seller: 'Seller', company: 'Company' };
 
 // The frame every vendor page sits in: who you are, your verification status, and the tabs.
@@ -27,10 +28,10 @@ export default function VendorShell({ children, open = false }) {
     <div className="wrap dash">
       <header className="dash-head">
         <div>
-          <p className="eyebrow">{TYPE_LABEL[summary?.vendorType] ?? 'Vendor'} account{user.companyName ? ` · ${user.companyName}` : ''}</p>
-          <h1>Vendor dashboard</h1>
+          <p className="eyebrow">{user.role === 'solar_company' ? 'Solar company' : `${TYPE_LABEL[summary?.vendorType] ?? 'Vendor'} account`}{user.companyName ? ` · ${user.companyName}` : ''}</p>
+          <h1>{user.role === 'solar_company' ? 'Solar company dashboard' : 'Vendor dashboard'}</h1>
         </div>
-        {summary && <span className={`badge badge-${summary.verification}`}>{VERIFY_LABEL[summary.verification]}</span>}
+        {summary && <span className={`badge badge-${summary.verification}`}>{(user.role === 'solar_company' ? VERIFY_LABEL_SOLAR : VERIFY_LABEL)[summary.verification]}</span>}
       </header>
 
       {summary?.subscription?.required && summary.verification === 'verified' && ['grace', 'lapsed', 'never'].includes(summary.subscription.state) && (
