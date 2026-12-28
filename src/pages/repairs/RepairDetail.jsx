@@ -4,6 +4,7 @@ import { api } from '../../api.js';
 import { formatDate, naira } from '../../lib/format.js';
 import RepairWork from './RepairWork.jsx';
 import { PROGRESS, PayNotice, PhotoPicker, PhotoTiles, REPAIR_STATUS, progressIndex, statusTone } from './shared.jsx';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
 
 const stamp = (iso) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
 
@@ -18,6 +19,7 @@ export default function RepairDetail() {
 
   const load = useCallback(() => api.repairGet(ref).then((x) => setR(x.request)).catch((e) => setError(e.message)), [ref]);
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load);
   // While the job is moving, check for news now and then.
   useEffect(() => {
     if (!r || ['quote', 'awaiting_payment', 'completed', 'cancelled'].includes(r.status)) return undefined;

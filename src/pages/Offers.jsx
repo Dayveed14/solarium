@@ -24,8 +24,8 @@ function PriceBlock({ offer }) {
       <p className="opt-price">{naira(offer.monthly)} <span>/ month</span></p>
       <p className="deal-sub">
         {offer.plan === 'lease' && `${offer.termMonths} months${offer.upfront ? `, plus ${naira(offer.upfront)} deposit` : ', no deposit'}. You own it at the end.`}
-        {offer.plan === 'rent' && 'First month paid in advance. Cancel any time, per the vendor\'s terms.'}
-        {offer.plan === 'eaas' && `${offer.termMonths}-month contract. ${offer.upfront ? `${naira(offer.upfront)} due at installation.` : 'Installation is spread over the monthly payments.'}`}
+        {offer.plan === 'rent' && `${offer.termMonths}-month rental. ${offer.deposit ? `${naira(offer.deposit)} refundable deposit. ` : ''}The vendor owns the equipment; you look after it and pay for any fault.`}
+        {offer.plan === 'eaas' && `${offer.termMonths}-month contract. ${offer.upfront ? `${naira(offer.upfront)} due at installation.` : 'Installation is spread over the monthly payments.'} The supplier owns and services the equipment.`}
       </p>
       <p className={`opt-vs ${offer.monthlySaving > 0 ? 'opt-vs-good' : 'opt-vs-warn'}`}>
         {offer.monthlySaving > 0
@@ -185,7 +185,7 @@ export default function Offers() {
   const { id } = useParams();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const shownPlans = PLANS.filter((p) => p !== 'eaas' || EAAS_ROLES.includes(user?.role)); // energy as a service: businesses only
+  const shownPlans = PLANS.filter((p) => (p !== 'eaas' || EAAS_ROLES.includes(user?.role))); // energy as a service: businesses only
   const plan = shownPlans.includes(params.get('plan')) ? params.get('plan') : 'buy';
   const [state, setState] = useState({ loading: true, data: null, error: null });
   const [refresh, setRefresh] = useState(0);
@@ -196,7 +196,10 @@ export default function Offers() {
     api
       .offers(id, plan)
       .then((data) => !cancelled && setState({ loading: false, data, error: null }))
-      .catch((err) => !cancelled && setState({ loading: false, data: null, error: err instanceof ApiError ? err.message : 'Something went wrong.' }));
+      .catch((err) => {
+        if (!cancelled && err instanceof ApiError && err.code === 'NOT_AVAILABLE' && plan !== 'buy' && plan !== 'eaas') { setParams({ plan: 'buy' }, { replace: true }); return; } // lease or rent was switched off
+        return !cancelled && setState({ loading: false, data: null, error: err instanceof ApiError ? err.message : 'Something went wrong.' });
+      });
     return () => {
       cancelled = true;
     };
@@ -233,7 +236,7 @@ export default function Offers() {
       </header>
 
       <div className="plan-tabs" role="tablist" aria-label="How to pay">
-        {shownPlans.map((p) => (
+        {shownPlans.filter((p) => !data || data.dealCounts[p] !== undefined).map((p) => ( // a plan the admin switched off has no count: hide its tab
           <button
             key={p}
             type="button"

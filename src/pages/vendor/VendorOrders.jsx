@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { naira } from '../../lib/format.js';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
 
 const at = (iso) => (iso ? new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : ' ');
 const NEXT = {
@@ -17,6 +18,7 @@ export default function VendorOrders() {
   const [busy, setBusy] = useState(null);
 
   const load = useCallback(() => api.vendorOrders(filter).then((r) => setOrders(r.orders)).catch((e) => setError(e.message)), [filter]);
+  useLiveRefresh(load);
   useEffect(() => {
     load();
     const t = setInterval(load, 30000);
@@ -52,7 +54,7 @@ export default function VendorOrders() {
               {o.late && <span className="badge badge-warn">Running late</span>}
             </header>
             <ul className="order-items">{o.items.map((i, n) => <li key={n}>{i.qty} × {i.name}<span>{naira(i.lineTotal)}</span></li>)}</ul>
-            <p className="muted">For {o.customer.name}, delivering to {o.deliverTo.areaName}, {o.deliverTo.stateName}. Paid {at(o.paidAt)}. Promised by {at(o.promisedBy)}.</p>
+            <p className="muted">For {o.customer.name}, delivering to {o.deliverTo.areaName}, {o.deliverTo.stateName}. Paid {at(o.paidAt)}. Promised by {at(o.promisedBy)}. Pickup vehicle: <strong>{o.vehicle === 'car' ? 'car (heavy or bulky)' : 'bike'}</strong>.</p>
             <p>Items sold {naira(o.subtotal)} · TerraVoltix platform fee −{naira(o.commission)}</p>
             <p><strong>You earn: {naira(o.earnings)}</strong></p>
             <div className="row-actions">

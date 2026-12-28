@@ -1,4 +1,5 @@
 import { naira } from '../lib/format.js';
+import { vehicleNote } from '../lib/vehicle.js';
 
 const when = (iso) => new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });
 
@@ -9,7 +10,7 @@ export default function DeliveryNote({ delivery, vendorName }) {
   return (
     <ul className="delivery-note">
       <li><strong>{vendorName} is {delivery.distanceKm} km away</strong> from {delivery.toArea}</li>
-      <li>Delivery fee <strong>{naira(delivery.fee)}</strong>, worked out from that distance</li>
+      <li>Delivery fee <strong>{naira(delivery.fee)}</strong>, worked out from that distance{delivery.vehicle && <> · {vehicleNote(delivery.vehicle).toLowerCase()}</>}</li>
       <li>Expected by <strong>{when(delivery.promisedBy)}</strong>{delivery.afterHours ? ' (the next working day)' : ''}</li>
     </ul>
   );

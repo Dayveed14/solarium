@@ -144,6 +144,20 @@ export const api = {
   sendRequest: (assessmentId, body) => post(`/offers/assessments/${assessmentId}/requests`, body),
   myRequests: () => request('/offers/requests'),
   cancelRequest: (id) => post(`/offers/requests/${id}/cancel`),
+  requestQuote: (id, destination) => post(`/offers/requests/${id}/quote`, { destination }),
+  requestPay: (id, destination, termsVersion, autoChargeConsent) => post(`/offers/requests/${id}/pay`, { destination, termsVersion, autoChargeConsent }),
+  myLeases: () => request('/leases'),
+  lease: (ref) => request(`/leases/${ref}`),
+  leasePay: (ref, installmentId) => post(`/leases/${ref}/installments/${installmentId}/pay`),
+  leaseVerify: (reference) => post('/leases/verify', { reference }),
+  leaseMockPay: (reference) => post('/leases/mock-pay', { reference }),
+  vendorLeases: () => request('/vendor/lease-plans'),
+  adminLeases: (status) => request(`/admin/lease-plans${status ? `?status=${status}` : ''}`),
+  adminLeaseRestorePower: (ref) => request(`/admin/lease-plans/${ref}/restore-power`, { method: 'POST' }),
+  adminLeaseDepositRefunded: (ref) => request(`/admin/lease-plans/${ref}/deposit-refunded`, { method: 'POST' }),
+  adminLeaseRecoveryAction: (ref, action) => request(`/admin/lease-plans/${ref}/recovery-action`, { method: 'POST', body: { action } }),
+  vendorRequestAccept: (id) => post(`/vendor/requests/${id}/accept`),
+  vendorRequestDecline: (id) => post(`/vendor/requests/${id}/decline`),
 
   uploadImage: (blob) => request('/vendor/images', { method: 'POST', raw: blob }),
   // vendor registration fee (only used once registration is switched to paid)
@@ -261,7 +275,7 @@ export const api = {
 
   // checkout and orders
   quote: (items, destination) => post('/checkout/quote', { items, destination }),
-  checkout: (items, destination, key) => request('/checkout', { method: 'POST', body: { items, destination }, headers: { 'Idempotency-Key': key } }),
+  checkout: (items, destination, key, termsVersion) => request('/checkout', { method: 'POST', body: { items, destination, termsVersion }, headers: { 'Idempotency-Key': key } }),
   payAgain: (ref) => post(`/checkout/${ref}/pay`),
   verifyPayment: (reference) => post('/checkout/verify', { reference }),
   mockPay: (reference) => post('/checkout/mock-pay', { reference }),
@@ -273,6 +287,7 @@ export const api = {
   adminOrders: (params) => request(`/admin/orders${qs(params)}`),
   adminOrderStats: () => request('/admin/orders/stats'),
   adminOrderAction: (id, action) => post(`/admin/orders/${id}/${action}`, {}),
+  adminLogisticsPaid: (id, note) => post(`/admin/orders/${id}/logistics-paid`, note ? { note } : {}),
   adminOrderEvents: (ref) => request(`/admin/orders/ref/${ref}/events`),
   dispatchInfo: (t) => request(`/dispatch/info${qs({ t })}`),
   dispatchConfirm: (t) => post('/dispatch/confirm', { t }),
@@ -284,6 +299,11 @@ export const api = {
   login: (body) => post('/auth/login', body),
   logout: () => post('/auth/logout'),
   me: () => request('/auth/me'),
+
+  // notifications (the bell)
+  notifications: ({ after, before, limit, unread } = {}) => request(`/notifications${qs({ after, before, limit, unread: unread ? '1' : '' })}`),
+  notificationRead: (id) => post(`/notifications/${id}/read`, {}),
+  notificationsReadAll: () => post('/notifications/read-all', {}),
   areas: () => request('/auth/areas'),
   switchAccount: (role) => post('/auth/switch', { role }),
   addAccount: (body) => post('/auth/accounts', body),

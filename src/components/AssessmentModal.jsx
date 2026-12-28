@@ -122,7 +122,10 @@ function Wizard({ edit, initialSegment, onClose }) {
     setSelection((prev) => (prev[ap.id] ? { ...prev, [ap.id]: { ...prev[ap.id], hoursKey } } : prev));
   }, []);
 
-  const applyPreset = (preset) => setSelection(selectionFromItems(preset.items, catalog));
+  // A quick start stays highlighted only while the ticked items are still exactly what it chose.
+  const [preset, setPreset] = useState(null);
+  const applyPreset = (p) => { const sel = selectionFromItems(p.items, catalog); setSelection(sel); setPreset({ id: p.id, snap: JSON.stringify(sel) }); };
+  const presetOn = (p) => preset?.id === p.id && preset.snap === JSON.stringify(selection);
 
   const chosenAppliances = Object.keys(selection).length;
   const chosenUnits = Object.values(selection).reduce(
@@ -259,7 +262,7 @@ function Wizard({ edit, initialSegment, onClose }) {
                   <div className="presets">
                     <span className="muted">Quick start:</span>
                     {catalog.presets.map((p) => (
-                      <button key={p.id} type="button" className="chip-btn" onClick={() => applyPreset(p)}>
+                      <button key={p.id} type="button" className={`chip-btn${presetOn(p) ? ' selected' : ''}`} aria-pressed={presetOn(p)} onClick={() => applyPreset(p)}>
                         {p.label}
                       </button>
                     ))}

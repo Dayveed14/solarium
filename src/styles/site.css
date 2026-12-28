@@ -771,7 +771,7 @@ p {
 .event-line { color: var(--accent); font-size: 15px; margin: 4px 0; }
 
 /* Wordmark: Terra in the light text colour, Voltix in Solar Orange */
-.brand-word b { color: #f57c00; font-weight: inherit; }
+.brand-word b { color: #ff8a1f; font-weight: inherit; }
 
 /* =====================================================================================================================
    Phase 1: light and lively. Deep green hero, floating "Assess. Plan. Access. Power." cards, shadows, hover lift, icons,

@@ -30,7 +30,7 @@ export default function Profile() {
     setSaving(false);
   };
 
-  const isVendor = user.role === 'vendor';
+  const isVendor = user.role === 'vendor' || user.role === 'solar_company';
   return (
     <div className="wrap dash">
       <header className="dash-head">

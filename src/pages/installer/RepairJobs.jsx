@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ApiError, api } from '../../api.js';
 import { formatDate, naira } from '../../lib/format.js';
 import { PhotoPicker, PhotoTiles, REPAIR_STATUS, statusTone } from '../repairs/shared.jsx';
+import { useLiveRefresh } from '../../auth/NotificationsContext.jsx';
+import { useAuth } from '../../auth/AuthContext.jsx';
 
 const blankPart = () => ({ name: '', qty: '1', unitPrice: '' });
 const num = (v) => (v === '' || v == null ? NaN : Number(v));
@@ -235,6 +237,7 @@ function RepairProgress({ job, act, busy, panel, setPanel, note, setNote, onChan
 
 // An approved technician's repair work: offers to answer, and the jobs they have taken.
 export default function RepairJobs() {
+  const { user } = useAuth();
   const [offers, setOffers] = useState(null);
   const [mine, setMine] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -247,6 +250,7 @@ export default function RepairJobs() {
       setOffers(o.offers); setMine(m.jobs); setSummary({ earnings: m.earnings, rating: m.rating });
     } catch (e) { setError(e.message); }
   }, []);
+  useLiveRefresh(load);
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
 
   const answer = async (ref, fn) => {
@@ -258,7 +262,7 @@ export default function RepairJobs() {
 
   return (
     <div className="wrap dash">
-      <header className="dash-head"><div><p className="eyebrow">Installer account</p><h1>Repair jobs</h1></div></header>
+      <header className="dash-head"><div><p className="eyebrow">{user.role === 'solar_company' ? 'Solar company · install side' : 'Installer account'}</p><h1>Repair jobs</h1></div></header>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!offers && !error && <p className="muted" role="status">Loading…</p>}
 
